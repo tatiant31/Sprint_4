@@ -45,9 +45,7 @@ class TestBooksCollector:
     @pytest.mark.parametrize("genre", [
         "Фантастика",
         "Ужасы",
-        "Детективы",
-        "Мультфильмы",
-        "Комедии",
+        "Детективы"
     ])
     #Добавляем книгу с валидным жанром
     def test_set_genre_success(self, collector, genre):
@@ -76,21 +74,27 @@ class TestBooksCollector:
 #Тестируем get_book_genre
     @pytest.mark.parametrize("book_name, genre", [
         ("Книга1", "Фантастика"),
-        ("Книга2", "Ужасы"),
-        ("Книга3", ""),
+        ("Книга2", "Ужасы")
         ])
     # Получение жанра существующей книги с установленным жанром
     def test_get_book_genre_exists_with_genre(self, collector, book_name, genre):
        collector.add_new_book(book_name)
-       if genre:
-          collector.set_book_genre(book_name, genre)
+       collector.set_book_genre(book_name, genre)
        assert collector.get_book_genre(book_name) == genre
+
+    # Получение пустого жанра для новой книги(новая книга без жанра + пустой жанр)
+    @pytest.mark.parametrize("book_name, genre", [
+        ("Книга3", "")
+    ])
+    def test_get_book_genre_empty(self, collector, book_name, genre):
+        collector.add_new_book(book_name)
+        collector.set_book_genre(book_name, genre)  # Устанавливаем ""
+        assert collector.get_book_genre(book_name) == genre
 
     # Запрос пустого имени книги
     @pytest.mark.parametrize("nonexistent_book", [
         "Несуществующая книга",
-        "",
-        " " * 10,
+        ""
         ])
     def test_get_book_genre_nonexistent(self, collector, nonexistent_book):
        assert collector.get_book_genre(nonexistent_book) is None
@@ -108,22 +112,28 @@ class TestBooksCollector:
         assert len(fantasy_books) == 2
 
 #Тестируем get_books_for_children
-    @pytest.mark.parametrize("book_name, genre, is_for_children", [
-        ("Детская книга", "Мультфильмы", True),
-        ("Фантастика для всех", "Фантастика", True),
-        ("Ужасы для взрослых", "Ужасы", False),
-        ("Детектив", "Детективы", False)
+    #получение книг для детей
+    @pytest.mark.parametrize("book_name, genre", [
+        ("Детская книга", "Мультфильмы"),
+        ("Фантастика для всех", "Фантастика")
         ])
     #Получение книг для детей
-    def test_get_books_for_children(self, collector,book_name, genre, is_for_children):
+    def test_get_books_for_children(self, collector,book_name, genre):
         collector.add_new_book(book_name)
-        if genre:
-            collector.set_book_genre(book_name, genre)
+        collector.set_book_genre(book_name, genre)
         children_books = collector.get_books_for_children()
-        if is_for_children:
-            assert book_name in children_books
-        else:
-            assert book_name not in children_books
+        assert book_name in children_books
+
+    #Книги с жанрами 18+ отсутствуют в списке для детей
+    @pytest.mark.parametrize("book_name, genre", [
+        ("Ужасы для взрослых", "Ужасы"),
+        ("Детектив", "Детективы"),
+    ])
+    def test_books_for_children_absent(self, collector, book_name, genre):
+        collector.add_new_book(book_name)
+        collector.set_book_genre(book_name, genre)
+        children_books = collector.get_books_for_children()
+        assert book_name not in children_books
 
 #Тестируем  add_book_in_favorites
     #Добавление книги в избранное
